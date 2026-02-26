@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MesaQR – Cocina</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#111;--surface:#1a1a1a;--surface2:#222;--new:#e8521a;--prep:#e8b84b;--done:#2ecc71;--text:#fff;--muted:#888;--border:rgba(255,255,255,.1);}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+    
+    header{background:#000;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+    .kitchen-logo{font-size:1.2rem;font-weight:700;letter-spacing:.05em;}
+    .kitchen-logo span{color:var(--new);}
+    .clock{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.05em;}
+    
+    .status-bar{background:var(--surface);padding:.6rem 1.5rem;display:flex;gap:2rem;font-size:.85rem;border-bottom:1px solid var(--border);}
+    .status-item{display:flex;align-items:center;gap:.4rem;}
+    .dot{width:8px;height:8px;border-radius:50%;}
+    .dot-new{background:var(--new);}
+    .dot-prep{background:var(--prep);}
+    .dot-done{background:var(--done);}
+    
+    .kitchen-main{padding:1.5rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;align-items:start;}
+    @media(max-width:900px){.kitchen-main{grid-template-columns:1fr;}}
+    
+    .column-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.15em;margin-bottom:1rem;padding:.4rem .8rem;border-radius:4px;display:inline-block;}
+    .col-new .column-title{background:rgba(232,82,26,.2);color:var(--new);}
+    .col-prep .column-title{background:rgba(232,184,75,.2);color:var(--prep);}
+    .col-done .column-title{background:rgba(46,204,113,.2);color:var(--done);}
+    
+    .ticket{background:var(--surface);border-radius:12px;margin-bottom:1rem;overflow:hidden;border:1px solid var(--border);}
+    .ticket.new{border-top:3px solid var(--new);}
+    .ticket.prep{border-top:3px solid var(--prep);}
+    .ticket.done{border-top:3px solid var(--done);opacity:.7;}
+    
+    .ticket-header{padding:.8rem 1rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+    .ticket-mesa{font-weight:700;font-size:1.2rem;}
+    .ticket-time{font-size:.75rem;color:var(--muted);}
+    .timer{font-size:.9rem;font-weight:700;padding:.25rem .6rem;border-radius:20px;font-variant-numeric:tabular-nums;}
+    .timer.urgent{background:rgba(231,76,60,.2);color:#e74c3c;}
+    .timer.normal{background:rgba(232,184,75,.15);color:var(--prep);}
+    .timer.ok{background:rgba(46,204,113,.15);color:var(--done);}
+    
+    .ticket-items{padding:.8rem 1rem;}
+    .ticket-item{display:flex;align-items:center;gap:.7rem;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+    .ticket-item:last-child{border:none;}
+    .ticket-item.done-item{text-decoration:line-through;opacity:.4;}
+    .qty-badge{background:rgba(255,255,255,.08);color:var(--text);padding:.2rem .5rem;border-radius:4px;font-size:.8rem;font-weight:700;min-width:28px;text-align:center;}
+    .item-name{font-size:.9rem;flex:1;}
+    .check-btn{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:none;cursor:pointer;color:var(--muted);transition:.15s;font-size:.7rem;}
+    .check-btn.checked{background:var(--done);border-color:var(--done);color:#fff;}
+    
+    .ticket-note{padding:.5rem 1rem;background:rgba(232,184,75,.07);font-size:.8rem;color:var(--prep);border-top:1px solid rgba(232,184,75,.15);}
+    .ticket-actions{padding:.8rem 1rem;display:flex;gap:.5rem;border-top:1px solid var(--border);}
+    .t-btn{flex:1;padding:.5rem;border-radius:6px;border:none;cursor:pointer;font-size:.8rem;font-weight:600;transition:.15s;}
+    .t-btn-prep{background:rgba(232,184,75,.15);color:var(--prep);}
+    .t-btn-prep:hover{background:rgba(232,184,75,.25);}
+    .t-btn-done{background:rgba(46,204,113,.15);color:var(--done);}
+    .t-btn-done:hover{background:rgba(46,204,113,.25);}
+    
+    .empty-col{color:var(--muted);font-size:.85rem;padding:2rem;text-align:center;background:var(--surface);border-radius:12px;border:1px dashed var(--border);}
+    
+    .ping{animation:ping 1s ease-in-out 3;}
+    @keyframes ping{0%,100%{transform:scale(1)}50%{transform:scale(1.02);box-shadow:0 0 20px rgba(232,82,26,.3);}}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="kitchen-logo">🍳 Cocina · <span>La Trattoria</span></div>
+  <div class="clock" id="clock">—</div>
+</header>
+
+<div class="status-bar">
+  <div class="status-item"><div class="dot dot-new"></div><span id="countNew">0</span> nuevos</div>
+  <div class="status-item"><div class="dot dot-prep"></div><span id="countPrep">0</span> en preparación</div>
+  <div class="status-item"><div class="dot dot-done"></div><span id="countDone">0</span> listos</div>
+</div>
+
+<div class="kitchen-main">
+  <div class="col-new">
+    <div class="column-title">🔴 Nuevos</div>
+    <div id="colNew"></div>
+  </div>
+  <div class="col-prep">
+    <div class="column-title">🟡 Preparando</div>
+    <div id="colPrep"></div>
+  </div>
+  <div class="col-done">
+    <div class="column-title">🟢 Listos</div>
+    <div id="colDone"></div>
+  </div>
+</div>
+
+<script>
+// Clock
+setInterval(()=>{
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+},1000);
+
+let tickets = [
+  {id:1,mesa:4,status:'new',startTime:Date.now()-180000,items:[
+    {n:'Pizza Margherita',q:1,checked:false},
+    {n:'Bruschetta al tomate',q:2,checked:false},
+    {n:'Agua mineral',q:2,checked:false}
+  ],nota:'Sin gluten para la pizza'},
+  {id:2,mesa:7,status:'prep',startTime:Date.now()-540000,items:[
+    {n:'Spaghetti Carbonara',q:2,checked:true},
+    {n:'Vino de la casa',q:2,checked:false}
+  ],nota:''},
+  {id:3,mesa:2,status:'new',startTime:Date.now()-60000,items:[
+    {n:'Carpaccio de ternera',q:1,checked:false},
+    {n:'Penne arrabbiata',q:1,checked:false},
+    {n:'Cerveza artesana',q:2,checked:false}
+  ],nota:'⚠️ Alergia al marisco'},
+  {id:4,mesa:11,status:'done',startTime:Date.now()-900000,items:[
+    {n:'Tiramisú artesano',q:2,checked:true},
+    {n:'Panna cotta',q:1,checked:true}
+  ],nota:''},
+];
+
+function elapsed(startTime){
+  const s = Math.floor((Date.now()-startTime)/1000);
+  const m = Math.floor(s/60);
+  const sec = s%60;
+  return {str:`${m}:${sec.toString().padStart(2,'0')}`, mins:m};
+}
+
+function renderTicket(t){
+  const e = elapsed(t.startTime);
+  const timerClass = e.mins>10?'urgent':e.mins>5?'normal':'ok';
+  const allChecked = t.items.every(i=>i.checked);
+  return `
+    <div class="ticket ${t.status}" id="ticket-${t.id}">
+      <div class="ticket-header">
+        <div class="ticket-mesa">Mesa ${t.mesa}</div>
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <span class="timer ${timerClass}" id="timer-${t.id}">${e.str}</span>
+        </div>
+      </div>
+      <div class="ticket-items">
+        ${t.items.map((item,idx)=>`
+          <div class="ticket-item ${item.checked?'done-item':''}" id="item-${t.id}-${idx}">
+            <span class="qty-badge">${item.q}</span>
+            <span class="item-name">${item.n}</span>
+            <button class="check-btn ${item.checked?'checked':''}" onclick="toggleItem(${t.id},${idx})">${item.checked?'✓':''}</button>
+          </div>
+        `).join('')}
+      </div>
+      ${t.nota?`<div class="ticket-note">📝 ${t.nota}</div>`:''}
+      <div class="ticket-actions">
+        ${t.status==='new'?`<button class="t-btn t-btn-prep" onclick="moveTicket(${t.id},'prep')">▶ Empezar</button>`:''}
+        ${t.status==='prep'?`<button class="t-btn t-btn-done" onclick="moveTicket(${t.id},'done')">✓ Listo para servir</button>`:''}
+        ${t.status==='done'?`<button class="t-btn" style="background:rgba(255,255,255,.05);color:var(--muted)" onclick="removeTicket(${t.id})">✕ Retirar</button>`:''}
+      </div>
+    </div>
+  `;
+}
+
+function toggleItem(ticketId, itemIdx){
+  const t = tickets.find(x=>x.id===ticketId);
+  t.items[itemIdx].checked = !t.items[itemIdx].checked;
+  render();
+}
+
+function moveTicket(id, newStatus){
+  const t = tickets.find(x=>x.id===id);
+  t.status = newStatus;
+  render();
+}
+
+function removeTicket(id){
+  tickets = tickets.filter(x=>x.id!==id);
+  render();
+}
+
+function render(){
+  const newT = tickets.filter(t=>t.status==='new');
+  const prepT = tickets.filter(t=>t.status==='prep');
+  const doneT = tickets.filter(t=>t.status==='done');
+  
+  document.getElementById('colNew').innerHTML = newT.length?newT.map(renderTicket).join(''):'<div class="empty-col">Sin pedidos nuevos</div>';
+  document.getElementById('colPrep').innerHTML = prepT.length?prepT.map(renderTicket).join(''):'<div class="empty-col">Nada en preparación</div>';
+  document.getElementById('colDone').innerHTML = doneT.length?doneT.map(renderTicket).join(''):'<div class="empty-col">Nada listo aún</div>';
+  
+  document.getElementById('countNew').textContent = newT.length;
+  document.getElementById('countPrep').textContent = prepT.length;
+  document.getElementById('countDone').textContent = doneT.length;
+}
+
+// Update timers every second
+setInterval(()=>{
+  tickets.forEach(t=>{
+    const el = document.getElementById('timer-'+t.id);
+    if(!el) return;
+    const e = elapsed(t.startTime);
+    el.textContent = e.str;
+    el.className = 'timer '+(e.mins>10?'urgent':e.mins>5?'normal':'ok');
+  });
+},1000);
+
+render();
+
+// Simulate new order after delay
+setTimeout(()=>{
+  tickets.unshift({id:5,mesa:9,status:'new',startTime:Date.now(),items:[
+    {n:'Tiramisú artesano',q:2,checked:false},
+    {n:'Panna cotta',q:1,checked:false}
+  ],nota:''});
+  render();
+  // Flash effect
+  setTimeout(()=>{
+    document.getElementById('ticket-5').classList.add('ping');
+  },100);
+},6000);
+</script>
+</body>
+</html>

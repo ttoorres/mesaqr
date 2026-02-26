@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MesaQR – Panel de Administración</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{--bg:#0f0f0f;--surface:#181818;--surface2:#222;--accent:#e8b84b;--orange:#e8521a;--green:#2ecc71;--red:#e74c3c;--text:#f0ede6;--muted:#777;--border:rgba(255,255,255,.08);}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;min-height:100vh;}
+    
+    /* Sidebar */
+    .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;flex-shrink:0;display:flex;flex-direction:column;}
+    .sidebar-logo{font-family:'Playfair Display',serif;color:var(--accent);font-size:1.3rem;margin-bottom:2rem;padding-left:.5rem;}
+    .sidebar-logo span{color:var(--orange);}
+    .nav-item{padding:.7rem .8rem;border-radius:8px;cursor:pointer;margin-bottom:.2rem;display:flex;align-items:center;gap:.7rem;font-size:.9rem;color:var(--muted);transition:.15s;}
+    .nav-item:hover,.nav-item.active{background:var(--surface2);color:var(--text);}
+    .nav-item.active{border-left:2px solid var(--accent);}
+    .sidebar-footer{margin-top:auto;padding-top:1rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--muted);}
+
+    /* Main */
+    .main{flex:1;padding:2rem;overflow-y:auto;}
+    .page-title{font-family:'Playfair Display',serif;font-size:1.8rem;margin-bottom:.3rem;}
+    .page-sub{color:var(--muted);font-size:.9rem;margin-bottom:2rem;}
+
+    /* Stats */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.3rem;}
+    .stat-card .label{color:var(--muted);font-size:.8rem;margin-bottom:.4rem;}
+    .stat-card .value{font-size:1.8rem;font-family:'Playfair Display',serif;}
+    .stat-card .change{font-size:.75rem;margin-top:.2rem;}
+    .pos{color:var(--green);}
+    .neg{color:var(--red);}
+
+    /* Orders */
+    .section-title{font-size:1rem;font-weight:600;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;}
+    .badge{font-size:.7rem;padding:.2rem .6rem;border-radius:20px;font-weight:500;}
+    .badge-green{background:rgba(46,204,113,.15);color:var(--green);}
+    .badge-orange{background:rgba(232,82,26,.15);color:var(--orange);}
+    .badge-yellow{background:rgba(232,184,75,.15);color:var(--accent);}
+
+    .orders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:2rem;}
+    .order-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;transition:.2s;}
+    .order-card:hover{border-color:rgba(232,184,75,.2);}
+    .order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;}
+    .order-mesa{font-weight:600;font-size:1rem;}
+    .order-time{color:var(--muted);font-size:.75rem;}
+    .order-items{margin-bottom:.8rem;}
+    .order-item-row{display:flex;justify-content:space-between;font-size:.85rem;padding:.25rem 0;color:var(--muted);border-bottom:1px solid var(--border);}
+    .order-item-row:last-child{border:none;}
+    .order-total{font-weight:600;text-align:right;margin-bottom:.8rem;}
+    .order-actions{display:flex;gap:.5rem;}
+    .btn{padding:.5rem .9rem;border-radius:6px;border:none;cursor:pointer;font-size:.8rem;font-weight:500;transition:.15s;}
+    .btn-accept{background:rgba(46,204,113,.15);color:var(--green);}
+    .btn-accept:hover{background:rgba(46,204,113,.25);}
+    .btn-done{background:var(--surface2);color:var(--text);}
+    .btn-done:hover{background:rgba(255,255,255,.08);}
+
+    /* Tables view */
+    .tables-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:1rem;margin-bottom:2rem;}
+    .table-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;cursor:pointer;transition:.2s;}
+    .table-card:hover{transform:translateY(-2px);}
+    .table-card.occupied{border-color:var(--orange);}
+    .table-card.waiting{border-color:var(--accent);}
+    .table-icon{font-size:1.8rem;margin-bottom:.4rem;}
+    .table-num{font-weight:600;font-size:.9rem;}
+    .table-status{font-size:.7rem;margin-top:.2rem;}
+
+    /* Chart placeholder */
+    .chart-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+    .chart-bars{display:flex;align-items:flex-end;gap:.5rem;height:120px;padding-top:1rem;}
+    .bar{flex:1;background:rgba(232,184,75,.3);border-radius:4px 4px 0 0;position:relative;transition:background .2s;}
+    .bar:hover{background:rgba(232,184,75,.6);}
+    .bar-label{font-size:.65rem;color:var(--muted);text-align:center;margin-top:.4rem;}
+    .chart-labels{display:flex;gap:.5rem;}
+    .chart-labels div{flex:1;font-size:.65rem;color:var(--muted);text-align:center;}
+
+    @media(max-width:900px){
+      .sidebar{display:none;}
+      .stats-grid{grid-template-columns:repeat(2,1fr);}
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">Mesa<span>QR</span></div>
+  <div class="nav-item active">📊 Dashboard</div>
+  <div class="nav-item">🛎️ Pedidos</div>
+  <div class="nav-item">🪑 Mesas</div>
+  <div class="nav-item">📋 Menú</div>
+  <div class="nav-item">📈 Estadísticas</div>
+  <div class="nav-item">⚙️ Configuración</div>
+  <div class="sidebar-footer">La Trattoria · Demo<br/>v1.0 MesaQR</div>
+</div>
+
+<div class="main">
+  <div class="page-title">Dashboard</div>
+  <div class="page-sub" id="fechaHoy"></div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">Ventas hoy</div>
+      <div class="value" id="ventasHoy">—</div>
+      <div class="change pos">↑ vs ayer</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Pedidos activos</div>
+      <div class="value" id="pedidosActivos">—</div>
+      <div class="change"><span class="badge badge-orange">En curso</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Mesas ocupadas</div>
+      <div class="value" id="mesasOcupadas">—</div>
+      <div class="change pos">de 12 totales</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Ticket medio</div>
+      <div class="value" id="ticketMedio">—</div>
+      <div class="change pos">↑ 8% este mes</div>
+    </div>
+  </div>
+
+  <!-- Orders -->
+  <div class="section-title">
+    Pedidos en curso <span class="badge badge-orange" id="numPedidos">3 activos</span>
+  </div>
+  <div class="orders-grid" id="ordersContainer"></div>
+
+  <!-- Tables -->
+  <div class="section-title">Estado de mesas</div>
+  <div class="tables-grid" id="tablesContainer"></div>
+
+  <!-- Chart -->
+  <div class="chart-box">
+    <div class="section-title">Ventas por hora (hoy)</div>
+    <div class="chart-bars" id="chartBars"></div>
+    <div class="chart-labels" id="chartLabels"></div>
+  </div>
+
+  <!-- Alerts -->
+  <div id="alertContainer"></div>
+</div>
+
+<script>
+// Set date
+const now = new Date();
+document.getElementById('fechaHoy').textContent = now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// Stats
+document.getElementById('ventasHoy').textContent = '847€';
+document.getElementById('pedidosActivos').textContent = '3';
+document.getElementById('mesasOcupadas').textContent = '7';
+document.getElementById('ticketMedio').textContent = '38€';
+
+// Orders
+const orders = [
+  {id:1,mesa:4,status:'nuevo',time:'14:32',items:[{n:'Pizza Margherita',q:1,p:13},{n:'Bruschetta',q:2,p:15},{n:'Agua mineral',q:2,p:4}],nota:'Sin gluten para la pizza'},
+  {id:2,mesa:7,status:'preparando',time:'14:28',items:[{n:'Spaghetti Carbonara',q:2,p:28},{n:'Vino de la casa',q:2,p:7}],nota:''},
+  {id:3,mesa:2,status:'nuevo',time:'14:35',items:[{n:'Carpaccio',q:1,p:11},{n:'Penne arrabbiata',q:1,p:12},{n:'Cerveza',q:2,p:7}],nota:'Alergia al marisco'},
+];
+
+const statusLabel = {nuevo:'Nuevo',preparando:'Preparando'};
+const statusBadge = {nuevo:'badge-orange',preparando:'badge-yellow'};
+
+function renderOrders(){
+  document.getElementById('ordersContainer').innerHTML = orders.map(o=>`
+    <div class="order-card" id="order-${o.id}">
+      <div class="order-header">
+        <div class="order-mesa">Mesa ${o.mesa}</div>
+        <span class="badge ${statusBadge[o.status]}">${statusLabel[o.status]}</span>
+      </div>
+      <div class="order-time">Pedido a las ${o.time}</div>
+      ${o.nota?`<div style="background:rgba(232,184,75,.08);border:1px solid rgba(232,184,75,.2);border-radius:6px;padding:.5rem;margin:.5rem 0;font-size:.8rem;color:#e8b84b">📝 ${o.nota}</div>`:''}
+      <div class="order-items" style="margin-top:.5rem">
+        ${o.items.map(i=>`<div class="order-item-row"><span>${i.n} × ${i.q}</span><span>${i.p.toFixed(2).replace('.',',')}€</span></div>`).join('')}
+      </div>
+      <div class="order-total">${o.items.reduce((a,i)=>a+i.p,0).toFixed(2).replace('.',',')}€</div>
+      <div class="order-actions">
+        ${o.status==='nuevo'?`<button class="btn btn-accept" onclick="acceptOrder(${o.id})">✓ Aceptar</button>`:''}
+        <button class="btn btn-done" onclick="doneOrder(${o.id})">✓ Listo</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function acceptOrder(id){
+  const o = orders.find(x=>x.id===id);
+  o.status='preparando';
+  renderOrders();
+  showAlert('Pedido Mesa '+o.mesa+' enviado a cocina','green');
+}
+
+function doneOrder(id){
+  const idx = orders.findIndex(x=>x.id===id);
+  const mesa = orders[idx].mesa;
+  orders.splice(idx,1);
+  renderOrders();
+  document.getElementById('pedidosActivos').textContent = orders.length;
+  document.getElementById('numPedidos').textContent = orders.length+' activos';
+  showAlert('Mesa '+mesa+' · Pedido completado ✓','accent');
+}
+
+// Tables
+const tables = [
+  {n:1,s:'free'},{n:2,s:'occupied'},{n:3,s:'free'},{n:4,s:'waiting'},
+  {n:5,s:'occupied'},{n:6,s:'occupied'},{n:7,s:'occupied'},{n:8,s:'free'},
+  {n:9,s:'waiting'},{n:10,s:'occupied'},{n:11,s:'free'},{n:12,s:'occupied'}
+];
+const tableInfo = {free:{icon:'🪑',label:'Libre',cls:''},occupied:{icon:'👥',label:'Ocupada',cls:'occupied'},waiting:{icon:'🔔',label:'Pidiendo',cls:'waiting'}};
+document.getElementById('tablesContainer').innerHTML = tables.map(t=>`
+  <div class="table-card ${tableInfo[t.s].cls}">
+    <div class="table-icon">${tableInfo[t.s].icon}</div>
+    <div class="table-num">Mesa ${t.n}</div>
+    <div class="table-status" style="color:${t.s==='free'?'var(--muted)':t.s==='waiting'?'var(--accent)':'var(--orange)'}">${tableInfo[t.s].label}</div>
+  </div>
+`).join('');
+
+// Chart
+const hours = ['12h','13h','14h','15h','16h','17h','18h','19h','20h','21h'];
+const vals =  [20,45,85,70,30,25,60,90,100,75];
+const bars = document.getElementById('chartBars');
+const labels = document.getElementById('chartLabels');
+vals.forEach((v,i)=>{
+  const b=document.createElement('div');
+  b.className='bar';b.style.height=v+'%';
+  b.title=hours[i]+': '+Math.round(v*9)+'€';
+  bars.appendChild(b);
+  const l=document.createElement('div');l.textContent=hours[i];
+  labels.appendChild(l);
+});
+
+// Alerts
+function showAlert(msg,type){
+  const a=document.getElementById('alertContainer');
+  const d=document.createElement('div');
+  d.style.cssText=`background:var(--surface);border:1px solid var(--${type==='green'?'green':type==='accent'?'accent':'orange'});border-radius:8px;padding:.7rem 1rem;margin-bottom:.5rem;font-size:.85rem;animation:fadeIn .3s;`;
+  d.textContent='✓ '+msg;
+  a.prepend(d);
+  setTimeout(()=>d.remove(),4000);
+}
+
+renderOrders();
+
+// Simulate new order
+setTimeout(()=>{
+  orders.push({id:4,mesa:9,status:'nuevo',time:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),items:[{n:'Tiramisú artesano',q:2,p:13},{n:'Café expreso',q:2,p:4}],nota:''});
+  renderOrders();
+  document.getElementById('pedidosActivos').textContent = orders.length;
+  document.getElementById('numPedidos').textContent = orders.length+' activos';
+  showAlert('Nuevo pedido · Mesa 9','orange');
+},8000);
+</script>
+</body>
+</html>
